@@ -1,2 +1,6 @@
 # Netlify Functions requirements
-# Note: These will be automatically installed by Netlify
+# XMind 文件解析库
+xmindparser>=1.0.8
+
+# 生成/读写 XMind 文件所需 SDK
+XMind>=1.2.0
