@@ -36,7 +36,7 @@ if %errorlevel% neq 0 (
 
 REM 运行 GUI 程序
 echo 启动 XMind to Markdown 转换器...
-%PYTHON_CMD% xmind_gui.py
+%PYTHON_CMD% desktop_main.py
 
 REM 如果程序异常退出，显示错误信息
 if %errorlevel% neq 0 (

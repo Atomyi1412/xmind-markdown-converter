@@ -13,7 +13,9 @@ from xmind_to_md import XMindToMarkdownConverter
 from md_to_xmind import MarkdownToXMindConverter
 # 新增：导入 md→md 工具模块
 import sys
-MD_TOOL_DIR = os.path.join(os.path.dirname(__file__), 'md转换-增加二级')
+# 在可执行文件环境（如 PyInstaller）下，__file__ 不可靠，优先使用 _MEIPASS
+BASE_DIR = getattr(sys, '_MEIPASS', os.path.dirname(__file__))
+MD_TOOL_DIR = os.path.join(BASE_DIR, 'md_to_md_tool')
 if MD_TOOL_DIR not in sys.path:
     sys.path.append(MD_TOOL_DIR)
 try:
