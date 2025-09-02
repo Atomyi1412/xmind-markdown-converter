@@ -1,0 +1,2 @@
+# Netlify Functions requirements
+# Note: These will be automatically installed by Netlify
