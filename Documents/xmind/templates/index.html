@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XMind ⇄ Markdown 双向转换器 v2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .conversion-direction {
+            margin-bottom: 30px;
+        }
+
+        .format-selection {
+            margin-bottom: 30px;
+        }
+
+        .format-title {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .format-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .format-option {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .format-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .format-option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .format-option input {
+            display: none;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result-area {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.1em;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .download-btn {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+        }
+
+        .result-content {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        .file-info {
+            display: none;
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #bbdefb;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #1976d2;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 双向转换器</h1>
+            <p>XMind ⇄ Markdown 互相转换</p>
+        </div>
+
+        <form id="convertForm" enctype="multipart/form-data">
+            <div class="conversion-direction">
+                <div class="format-title">选择转换方向</div>
+                <div class="format-options">
+                    <label class="format-option selected" for="directionXmindToMd">
+                        <input type="radio" id="directionXmindToMd" name="direction" value="xmind_to_md" checked>
+                        <div>🧠➡️📝</div>
+                        <small>XMind → Markdown</small>
+                    </label>
+                    <label class="format-option" for="directionMdToXmind">
+                        <input type="radio" id="directionMdToXmind" name="direction" value="md_to_xmind">
+                        <div>📝➡️🧠</div>
+                        <small>Markdown → XMind</small>
+                    </label>
+                    <label class="format-option" for="directionMdToMd">
+                        <input type="radio" id="directionMdToMd" name="direction" value="md_to_md">
+                        <div>📝➡️📝</div>
+                        <small>Markdown → Markdown（增加二级）</small>
+                    </label>
+                </div>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text" id="uploadText">点击选择或拖拽 XMind 文件</div>
+                <div class="upload-hint" id="uploadHint">支持 .xmind 格式，最大 16MB</div>
+                <input type="file" id="fileInput" name="file" accept=".xmind" class="file-input">
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+
+            <div class="format-selection" id="formatSelection">
+                <div class="format-title">选择输出格式</div>
+                <div class="format-options">
+                    <label class="format-option selected" for="formatHeader">
+                        <input type="radio" id="formatHeader" name="format" value="header" checked>
+                        <div>📝 标题格式</div>
+                        <small>(# ## ###)</small>
+                    </label>
+                    <label class="format-option" for="formatList">
+                        <input type="radio" id="formatList" name="format" value="list">
+                        <div>📋 列表格式</div>
+                        <small>(- * +)</small>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="convert-btn" id="convertBtn" disabled>
+                开始转换
+            </button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>正在转换中，请稍候...</div>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <div class="result-header">
+                <div class="result-title">转换结果</div>
+                <button class="download-btn" id="downloadBtn">下载文件</button>
+            </div>
+            <div class="result-content" id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const convertBtn = document.getElementById('convertBtn');
+            const convertForm = document.getElementById('convertForm');
+            const loading = document.getElementById('loading');
+            const resultArea = document.getElementById('resultArea');
+            const resultContent = document.getElementById('resultContent');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const formatOptions = document.querySelectorAll('#formatSelection .format-option');
+            const uploadText = document.getElementById('uploadText');
+            const uploadHint = document.getElementById('uploadHint');
+            const formatSelection = document.getElementById('formatSelection');
+            const directionOptions = document.querySelectorAll('input[name="direction"]');
+            const directionLabels = document.querySelectorAll('.conversion-direction .format-option');
+
+        let selectedFile = null;
+        let convertedContent = '';
+        let convertedFilename = '';
+
+        // 文件上传区域点击事件
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 文件选择事件
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // 转换方向选择事件（同时监听 change 和 input，确保更新触发）
+        directionOptions.forEach(option => {
+            option.addEventListener('change', updateUIForDirection);
+            option.addEventListener('input', updateUIForDirection);
+        });
+        
+        // 方向按钮点击时，仅在方向分组内切换选中样式并更新UI
+        directionLabels.forEach(label => {
+            label.addEventListener('click', () => {
+                directionLabels.forEach(l => l.classList.remove('selected'));
+                label.classList.add('selected');
+                const input = label.querySelector('input[name="direction"]');
+                if (input) {
+                    input.checked = true; // 明确设置被选中
+                    updateUIForDirection(); // 立即刷新界面
+                }
+            });
+        });
+        
+        // 页面加载时初始化UI
+        updateUIForDirection();
+
+        // 格式选择事件（仅作用于格式分组，不影响方向分组）
+        formatOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                formatOptions.forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                const input = option.querySelector('input[name="format"]');
+                if (input) input.checked = true;
+            });
+        });
+
+        // 表单提交事件
+        convertForm.addEventListener('submit', handleConvert);
+
+        // 下载按钮事件
+        downloadBtn.addEventListener('click', handleDownload);
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        function updateUIForDirection() {
+            const direction = document.querySelector('input[name="direction"]:checked').value;
+            if (direction === 'xmind_to_md') {
+                uploadText.textContent = '点击选择或拖拽 XMind 文件';
+                uploadHint.textContent = '支持 .xmind 格式，最大 16MB';
+                fileInput.accept = '.xmind';
+                formatSelection.style.display = 'block';
+            } else {
+                uploadText.textContent = '点击选择或拖拽 Markdown 文件';
+                uploadHint.textContent = '支持 .md 格式，最大 16MB';
+                fileInput.accept = '.md';
+                // md_to_xmind 与 md_to_md 都不需要选择输出格式
+                formatSelection.style.display = (direction === 'xmind_to_md') ? 'block' : 'none';
+            }
+            // 清理选择状态
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.style.display = 'none';
+            convertBtn.disabled = true;
+            hideMessages();
+        }
+
+        function handleFile(file) {
+            const direction = document.querySelector('input[name="direction"]:checked').value;
+            
+            if (direction === 'xmind_to_md') {
+                if (!file.name.toLowerCase().endsWith('.xmind')) {
+                    showError('请选择 .xmind 格式的文件');
+                    return;
+                }
+            } else {
+                if (!file.name.toLowerCase().endsWith('.md')) {
+                    showError('请选择 .md 格式的文件');
+                    return;
+                }
+            }
+
+            if (file.size > 16 * 1024 * 1024) {
+                showError('文件大小不能超过 16MB');
+                return;
+            }
+
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.style.display = 'block';
+            convertBtn.disabled = false;
+            hideMessages();
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function handleConvert(e) {
+            e.preventDefault();
+
+            if (!selectedFile) {
+                showError('请先选择文件');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('direction', document.querySelector('input[name="direction"]:checked').value);
+            
+            const direction = document.querySelector('input[name="direction"]:checked').value;
+            if (direction === 'xmind_to_md') {
+                formData.append('format', document.querySelector('input[name="format"]:checked').value);
+            }
+
+            convertBtn.disabled = true;
+            loading.style.display = 'block';
+            resultArea.style.display = 'none';
+            hideMessages();
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    convertedContent = result.content;
+                    convertedFilename = result.filename;
+                    const directionNow = document.querySelector('input[name="direction"]:checked').value;
+                    // 展示策略：xmind_to_md 与 md_to_md 显示文本内容；md_to_xmind 不显示文本（仅下载）
+                    if (directionNow === 'xmind_to_md' || directionNow === 'md_to_md') {
+                        resultContent.textContent = result.content;
+                        resultArea.style.display = 'block';
+                    } else {
+                        resultContent.textContent = '';
+                        resultArea.style.display = 'block';
+                    }
+                    showSuccess('转换成功！');
+                } else {
+                    showError(result.error || '转换失败');
+                }
+            } catch (error) {
+                showError('网络错误，请重试');
+            } finally {
+                loading.style.display = 'none';
+                convertBtn.disabled = false;
+            }
+        }
+
+        async function handleDownload() {
+            if (!convertedFilename) {
+                showError('没有可下载的内容');
+                return;
+            }
+            try {
+                const response = await fetch('/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: convertedContent,
+                        filename: convertedFilename,
+                        direction: document.querySelector('input[name="direction"]:checked').value
+                    })
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = convertedFilename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } else {
+                    showError('下载失败');
+                }
+            } catch (error) {
+                showError('下载失败');
+            }
+        }
+
+        function showError(message) {
+            hideMessages();
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            convertForm.appendChild(errorDiv);
+        }
+
+        function showSuccess(message) {
+            hideMessages();
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success';
+            successDiv.textContent = message;
+            convertForm.appendChild(successDiv);
+        }
+
+        function hideMessages() {
+            const messages = document.querySelectorAll('.error, .success');
+            messages.forEach(msg => msg.remove());
+        }
+
+        // 初始化界面
+        updateUIForDirection();
+        }); // 闭合DOMContentLoaded事件监听器
+    </script>
+</body>
+</html>
