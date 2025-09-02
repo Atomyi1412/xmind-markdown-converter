@@ -1,0 +1,4 @@
+flask>=2.2.0
+xmindparser>=1.0.8
+XMind>=1.2.0
+werkzeug>=2.2.0
